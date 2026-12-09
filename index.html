@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000014">
+  <title>مكتشف العالم</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="globe"></div>
+
+  <!-- شاشة الترحيب -->
+  <div id="welcome" class="overlay">
+    <div class="card">
+      <h1 id="w-title"></h1>
+      <p id="w-choose"></p>
+      <div id="lang-buttons"></div>
+      <input id="name-input" type="text" maxlength="30" autocomplete="off">
+      <button id="start-btn"></button>
+    </div>
+  </div>
+
+  <!-- زر الإعدادات -->
+  <button id="settings-btn" aria-label="Settings">⚙️</button>
+
+  <div id="settings" class="panel hidden">
+    <h3 id="s-title"></h3>
+
+    <label id="s-lang-label" for="lang-select"></label>
+    <select id="lang-select"></select>
+
+    <label id="s-voice-label" for="voice-select"></label>
+    <select id="voice-select"></select>
+    <button id="voice-test" type="button"></button>
+
+    <label id="s-name-label" for="name-edit"></label>
+    <input id="name-edit" type="text" maxlength="30" autocomplete="off">
+
+    <button id="s-close"></button>
+  </div>
+
+  <!-- فيديو المعلم -->
+  <div id="video-box" class="hidden">
+    <div id="video-stage"></div>
+    <div id="video-caption"></div>
+    <div id="video-progress"><i></i></div>
+    <button id="video-close" aria-label="Close">✕</button>
+  </div>
+
+  <!-- تلميح -->
+  <div id="hint" class="hidden"></div>
+
+  <!-- لوحة معلومات الدولة والمعالم -->
+  <aside id="info" class="panel hidden">
+    <button id="info-close" aria-label="Close">✕</button>
+    <h2 id="country-name"></h2>
+    <h3 id="lm-title"></h3>
+    <div id="type-filter"></div>
+    <div id="lm-list"></div>
+    <button id="stop-btn"></button>
+  </aside>
+
+  <!-- صندوق الأخطاء: بيظهر على الشاشة لو في ملف ناقص أو خطأ -->
+  <pre id="err" style="display:none;position:fixed;z-index:9999;left:8px;right:8px;bottom:8px;max-height:40vh;overflow:auto;margin:0;padding:10px;background:#7a0000;color:#fff;font:13px/1.6 monospace;white-space:pre-wrap;direction:ltr;text-align:left;border-radius:8px"></pre>
+
+  <script>
+    window.showErr = function (msg) {
+      var b = document.getElementById('err');
+      b.style.display = 'block';
+      b.textContent += msg + '\n';
+    };
+    window.addEventListener('error', function (e) {
+      if (e.message) showErr('خطأ: ' + e.message + (e.filename ? '\n  في: ' + e.filename + ':' + e.lineno : ''));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      showErr('خطأ: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    });
+
+    // بيحمّل الملفات بالترتيب، وكل ملف بيجرب أكتر من مكان (مجلد أو جنب index.html، ومكتبة الكرة من أكتر من سيرفر)
+    (function () {
+      // [الاسم, الأماكن المحتملة, مهم؟]  — الملفات المهمة لو ناقصة بيظهر صندوق أحمر
+      var list = [
+        ['globe.gl', ['https://unpkg.com/globe.gl', 'https://cdn.jsdelivr.net/npm/globe.gl', 'https://cdn.jsdelivr.net/npm/globe.gl/dist/globe.gl.min.js'], true],
+        ['translations.js', ['translations.js', 'lang/translations.js'], true],
+        ['landmarks.js', ['landmarks.js', 'data/landmarks.js'], true],
+        ['africa.js', ['africa.js', 'data/africa.js'], false],
+        ['asia.js', ['asia.js', 'data/asia.js'], false],
+        ['europe.js', ['europe.js', 'data/europe.js'], false],
+        ['americas.js', ['americas.js', 'data/americas.js'], false],
+        ['modern-nature-1.js', ['modern-nature-1.js', 'data/modern-nature-1.js'], false],
+        ['app.js', ['app.js'], true]
+      ];
+      function load(i) {
+        if (i >= list.length) return;
+        var name = list[i][0], urls = list[i][1], critical = list[i][2];
+        (function tryUrl(k) {
+          if (k >= urls.length) {
+            if (critical) showErr('ملف ناقص أو مش بيتحمّل: ' + name);
+            else console.warn('ملف معالم غير موجود (تم تخطيه): ' + name);
+            return load(i + 1);
+          }
+          var s = document.createElement('script');
+          s.src = urls[k];
+          s.onload = function () { load(i + 1); };
+          s.onerror = function () { s.remove(); tryUrl(k + 1); };
+          document.body.appendChild(s);
+        })(0);
+      }
+      load(0);
+    })();
+  </script>
+</body>
+</html>
